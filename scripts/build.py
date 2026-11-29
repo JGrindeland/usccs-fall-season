@@ -18,6 +18,7 @@ DROP_STANDINGS = {"tbd"}   # placeholder rows removed from standings (e.g. Men M
 PL = json.load(open(HERE / "players.json"))   # re-pulled one team at a time (stable paging)
 ROST = json.loads((HERE / "rosters.json").read_text()) if (HERE / "rosters.json").exists() else {}   # every rostered player, from SportsEngine
 ROSTERS_OUT = {}
+CONF = json.loads((HERE / "conferences.json").read_text()) if (HERE / "conferences.json").exists() else {}   # division -> West / Central / East (editable)
 _read = lambda n: (HERE / n).read_text(encoding="utf-8") if (HERE / n).exists() else ""
 BOX, TOT, REVIEW = statmerge.merge(raw["seasons"], _read("sheet_stats.csv"), _read("cards.csv"))   # USCCS stat sheet + misconduct CSV
 
@@ -138,7 +139,8 @@ for s in raw["seasons"]:
     ROSTERS_OUT[s["key"]] = {str(k): v for k, v in rost.items()}
     out["seasons"].append({"key": s["key"], "label": "Men" if s["key"] == "men" else "Women", "name": s["name"],
                            "divs": divs, "teams": teams, "tz": tzs, "games": games, "stand": stand, "players": players,
-                           "tcards": {str(k): v for k, v in tcards.items() if v[0] or v[1] or v[2]}})
+                           "tcards": {str(k): v for k, v in tcards.items() if v[0] or v[1] or v[2]},
+                           "dconf": [CONF.get(s["key"], {}).get(d, "") for d in divs]})
 
 (HERE / "review.md").write_text(statmerge.review_markdown(REVIEW))
 DATA = json.dumps(out, separators=(",", ":"))
@@ -283,6 +285,7 @@ footer{font-family:IndBook,Arial,sans-serif;color:var(--muted);font-size:12px;pa
 </div></div>
 <main class="wrap">
   <div class="filters">
+    <select id="fConf" aria-label="Conference"><option value="">All conferences</option><option>West</option><option>Central</option><option>East</option></select>
     <select id="fDiv" aria-label="Division"></select>
     <select id="fTeam" aria-label="Team"></select>
     <select id="fWhen" aria-label="Order"><option value="asc">Oldest first</option><option value="desc">Newest first</option></select>
@@ -294,7 +297,7 @@ footer{font-family:IndBook,Arial,sans-serif;color:var(--muted);font-size:12px;pa
 <footer class="wrap">Schedules, results and standings from SportsEngine; goal difference follows SportsEngine's standings settings. Goals, assists and clean sheets also come from USCCS team stat reports, and cards only from the misconduct record. Each player's goals and assists use the higher of SportsEngine and those reports, so nothing is counted twice.</footer>
 <script>
 const DATA = __DATA__;
-const S = {g:0, tab:"stand", div:"", team:"", q:"", order:"asc", limit:120, open:new Set()};
+const S = {conf:"", g:0, tab:"stand", div:"", team:"", q:"", order:"asc", limit:120, open:new Set()};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sea = () => DATA.seasons[S.g];
@@ -304,16 +307,19 @@ function logo(t){ const T = sea().teams[t]; if (!T) return `<span class="ini">?<
 function tm(t, name){ const T = sea().teams[t]; const n = T ? T[0] : name;
   return `<span class="tm">${t>=0?logo(t):`<span class="ini">${esc(ini(n||""))}</span>`}<button data-team="${t}" title="Show ${esc(n)}">${esc(n)}</button></span>`; }
 const matchQ = s => !S.q || s.toLowerCase().includes(S.q.toLowerCase());
+const inD = d => (S.conf===""||sea().dconf[d]===S.conf) && (S.div===""||d==+S.div);
 const teamDiv = t => (sea().teams[t]||[])[1];
 
 function fillFilters(){
   const s = sea();
-  $("#fDiv").innerHTML = `<option value="">All divisions (${s.divs.length})</option>` + s.divs.map((d,i)=>`<option value="${i}">${esc(d)}</option>`).join("");
+  const dl = s.divs.map((d,i)=>[d,i]).filter(([,i])=>S.conf===""||s.dconf[i]===S.conf);
+  $("#fConf").value = S.conf;
+  $("#fDiv").innerHTML = `<option value="">All ${S.conf?esc(S.conf)+" ":""}divisions (${dl.length})</option>` + dl.map(([d,i])=>`<option value="${i}">${esc(d)}</option>`).join("");
   $("#fDiv").value = S.div;
   fillTeams();
 }
 function fillTeams(){
-  const s = sea(); let list = s.teams.map((t,i)=>[t[0],i]).filter(x=>S.div===""||s.teams[x[1]][1]==+S.div).sort((a,b)=>a[0].localeCompare(b[0]));
+  const s = sea(); let list = s.teams.map((t,i)=>[t[0],i]).filter(x=>inD(s.teams[x[1]][1])).sort((a,b)=>a[0].localeCompare(b[0]));
   $("#fTeam").innerHTML = `<option value="">All teams</option>` + list.map(([n,i])=>`<option value="${i}">${esc(n)}</option>`).join("");
   if (S.team!=="" && !list.some(x=>x[1]==+S.team)) S.team = "";
   $("#fTeam").value = S.team;
@@ -321,7 +327,7 @@ function fillTeams(){
 
 function standings(){
   const s = sea();
-  let blocks = s.stand.filter(([d])=>S.div===""||d==+S.div).sort((a,b)=>(s.divs[a[0]]||"").localeCompare(s.divs[b[0]]||""));
+  let blocks = s.stand.filter(([d])=>inD(d)).sort((a,b)=>(s.divs[a[0]]||"").localeCompare(s.divs[b[0]]||""));
   if (S.team!=="") blocks = blocks.filter(([,rows])=>rows.some(r=>r[0]==+S.team));
   if (S.q) blocks = blocks.filter(([d,rows])=>matchQ(s.divs[d]||"")||rows.some(r=>matchQ(r[1])));
   if (!blocks.length) return `<div class="empty">No standings match these filters.</div>`;
@@ -336,7 +342,7 @@ function fmt(tz, opts){ const k = tz+JSON.stringify(opts); return fmtCache[k] ||
 function gameList(){
   const s = sea();
   let gs = s.games.map((g,i)=>({g,i})).filter(({g})=>{
-    if (S.div!=="" && teamDiv(g[3])!=+S.div && teamDiv(g[4])!=+S.div) return false;
+    if (!inD(teamDiv(g[3])) && !inD(teamDiv(g[4]))) return false;
     if (S.team!=="" && g[3]!=+S.team && g[4]!=+S.team) return false;
     if (S.q && !matchQ(s.teams[g[3]][0]) && !matchQ(s.teams[g[4]][0]) && !matchQ(g[7]||"")) return false;
     return true; });
@@ -383,12 +389,12 @@ function schedule(){
 
 function stats(){
   const s = sea();
-  let P = s.players.filter(p=>(S.div===""||teamDiv(p[1])==+S.div)&&(S.team===""||p[1]==+S.team)&&(!S.q||matchQ(p[0])||matchQ(s.teams[p[1]][0])));
+  let P = s.players.filter(p=>inD(teamDiv(p[1]))&&(S.team===""||p[1]==+S.team)&&(!S.q||matchQ(p[0])||matchQ(s.teams[p[1]][0])));
   // team numbers from standings
-  let T = []; for (const [d,rows] of s.stand) for (const r of rows) if (r[0]>=0 && (S.div===""||d==+S.div) && (S.team===""||r[0]==+S.team) && (!S.q||matchQ(r[1]))) T.push(r);
+  let T = []; for (const [d,rows] of s.stand) for (const r of rows) if (r[0]>=0 && inD(d) && (S.team===""||r[0]==+S.team) && (!S.q||matchQ(r[1]))) T.push(r);
   const cs = {}; for (const g of s.games) if (g[5]!=null&&g[6]!=null&&g[2]==="completed"){ if(+g[6]===0) cs[g[3]]=(cs[g[3]]||0)+1; if(+g[5]===0) cs[g[4]]=(cs[g[4]]||0)+1; }
   // team cards include staff and every game with a card record (also "in progress" games); games played counts those too
-  const TD = {}; for (const [k,v] of Object.entries(s.tcards)){ const t=+k; if ((S.div===""||teamDiv(t)==+S.div)&&(S.team===""||t==+S.team)&&(!S.q||matchQ(s.teams[t][0]))) TD[t]=[t,v[0],v[1],v[2]]; }
+  const TD = {}; for (const [k,v] of Object.entries(s.tcards)){ const t=+k; if (inD(teamDiv(t))&&(S.team===""||t==+S.team)&&(!S.q||matchQ(s.teams[t][0]))) TD[t]=[t,v[0],v[1],v[2]]; }
   const goals = P.reduce((a,p)=>a+p[3],0), gf = T.reduce((a,r)=>a+r[7],0), yc = Object.values(TD).reduce((a,t)=>a+t[1],0), rc = Object.values(TD).reduce((a,t)=>a+t[2],0);
   const fmtCS = v => Number.isInteger(v) ? v : v.toFixed(2).replace(/0+$/,"");
   const lead = (title, rows, cols) => `<section class="card"><h3>${title}</h3><div class="tw"><table><thead><tr><th></th>${cols.map(c=>`<th class="${c[2]||""}">${c[0]}</th>`).join("")}</tr></thead><tbody>
@@ -427,10 +433,10 @@ function rosters(){
       <thead><tr>${nums?"<th>#</th>":""}<th class="l">Player</th><th>GP</th><th>G</th><th>A</th><th class="hide-sm">YC</th><th class="hide-sm">RC</th></tr></thead><tbody>
       ${rows.length?rows.map(r=>`<tr class="${S.q&&matchQ(r[1])?"me":""}">${nums?`<td class="rk">${esc(r[0])}</td>`:""}<td class="l" style="font-family:IndDemi,Arial,sans-serif">${esc(r[1])}</td><td>${r[2]}</td><td>${r[3]||""}</td><td>${r[4]||""}</td><td class="hide-sm">${r[5]||""}</td><td class="hide-sm">${r[6]||""}</td></tr>`).join(""):`<tr><td colspan="7" class="empty">No roster posted in SportsEngine.</td></tr>`}
       </tbody></table></div></section>`; };
-  let teamsShown = Object.keys(s.teams).filter(t=>(S.div===""||teamDiv(+t)==+S.div)&&(S.team===""||+t==+S.team));
+  let teamsShown = Object.keys(s.teams).filter(t=>inD(teamDiv(+t))&&(S.team===""||+t==+S.team));
   if (S.q) teamsShown = teamsShown.filter(t=>matchQ(s.teams[+t][0])||(R[t]||[]).some(r=>matchQ(r[0])));
   const total = Object.values(R).reduce((a,v)=>a+v.length,0);
-  if (S.div==="" && S.team==="" && !S.q)
+  if (S.conf==="" && S.div==="" && S.team==="" && !S.q)
     return `<p class="note">${total.toLocaleString()} players on ${Object.keys(R).length} ${esc(s.label.toLowerCase())}'s rosters. Choose a division or team above, or search for a player.</p>`;
   if (!teamsShown.length) return `<div class="empty">No rosters match these filters.</div>`;
   teamsShown.sort((a,b)=>s.teams[+a][0].localeCompare(s.teams[+b][0]));
@@ -443,17 +449,18 @@ function render(){
 }
 document.addEventListener("click", e => {
   const bx = e.target.closest("[data-box]"); if (bx){ const i=+bx.dataset.box; S.open.has(i)?S.open.delete(i):S.open.add(i); const y=window.scrollY; render(); window.scrollTo(0,y); return; }
-  const b = e.target.closest("[data-team]"); if (b && +b.dataset.team>=0){ S.team = b.dataset.team; const d = teamDiv(+S.team); S.div = d>=0?String(d):""; S.q=""; $("#fQ").value=""; fillFilters(); S.limit=120; render(); window.scrollTo({top:0,behavior:"smooth"}); }
+  const b = e.target.closest("[data-team]"); if (b && +b.dataset.team>=0){ S.team = b.dataset.team; const d = teamDiv(+S.team); S.div = d>=0?String(d):""; if (d>=0 && S.conf && sea().dconf[d]!==S.conf) S.conf=""; S.q=""; $("#fQ").value=""; fillFilters(); S.limit=120; render(); window.scrollTo({top:0,behavior:"smooth"}); }
 });
-document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{ S.g=+b.dataset.g; S.div=""; S.team=""; S.limit=120;
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{ S.g=+b.dataset.g; S.conf=""; S.div=""; S.team=""; S.limit=120;
   document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-pressed", x===b)); fillFilters(); render(); });
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{ S.tab=b.dataset.t; S.limit=120;
   document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected", x===b)); render(); });
+$("#fConf").onchange = e => { S.conf = e.target.value; S.div=""; S.team=""; fillFilters(); S.limit=120; render(); };
 $("#fDiv").onchange = e => { S.div = e.target.value; fillTeams(); S.limit=120; render(); };
 $("#fTeam").onchange = e => { S.team = e.target.value; S.limit=120; render(); };
 $("#fWhen").onchange = e => { S.order = e.target.value; S.limit=120; render(); };
 let qt; $("#fQ").oninput = e => { clearTimeout(qt); qt = setTimeout(()=>{ S.q = e.target.value.trim(); S.limit=120; render(); }, 180); };
-$("#reset").onclick = () => { S.div=""; S.team=""; S.q=""; $("#fQ").value=""; S.limit=120; fillFilters(); render(); };
+$("#reset").onclick = () => { S.conf=""; S.div=""; S.team=""; S.q=""; $("#fQ").value=""; S.limit=120; fillFilters(); render(); };
 fillFilters(); render();
 // auto-height for the SportsEngine iframe embed
 (function(){ function s(){ try{ parent.postMessage({usccsSeasonHeight: Math.ceil(document.body.getBoundingClientRect().height)+2}, "*"); }catch(e){} }
