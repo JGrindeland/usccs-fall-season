@@ -2,7 +2,7 @@ name: Refresh season data
 
 on:
   schedule:
-    - cron: "3,13,23,33,43,53 * * * *"   # every 10 minutes (GitHub often delays or skips scheduled runs, so ask often)
+    - cron: "7 1,13 * * *"     # twice a day: ~7:07 AM and 7:07 PM Central (CST; an hour later during daylight time). Each run deploys only if something changed.
   workflow_dispatch:            # "Run workflow" button for an on-demand refresh
   push:
     paths: ["scripts/**", "assets/**", "data/cards.csv", ".github/workflows/**"]
