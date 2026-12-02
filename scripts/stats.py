@@ -13,8 +13,9 @@ Rules (agreed with Jordan, Nov 23 2026)
   * Cards come only from the misconduct CSV; self-reported cards in the sheet are ignored.
   * SportsEngine's score is the record: if a team reports more goals than it scored, the extra goals are dropped
     (last-reported scorers first).
-  * Season totals never double count SportsEngine: per player, each stat is the higher of SportsEngine's season
-    total and the total from these reports.
+  * SportsEngine's per-game player stats (data/se_game_stats.json) are merged game by game: the same player in
+    the same game in both sources is one entry (higher goals/assists kept); anything in only one source is filled in.
+    Season totals are the sum of those per-game numbers.
 Anything that can't be matched goes to data/review.md.
 """
 import csv, io, re, datetime, collections
@@ -141,7 +142,7 @@ def same_person(a, b):
     return bool(pa and pb) and re.sub(r"[^a-z]", "", pa[-1]) == re.sub(r"[^a-z]", "", pb[-1]) and pa[0][:1] == pb[0][:1]
 
 
-def merge(seasons, sheet_text, cards_text):
+def merge(seasons, sheet_text, cards_text, se_games=None):
     """Returns (box, totals, review). box[season][game] = {"h": [...], "a": [...]} with player rows
     [name, g, a, yc, rc, cs]; totals[season][(team_norm, player_norm)] = [name, team, g, a, yc, rc, cs, games]."""
     idx = GameIndex(seasons)
@@ -186,6 +187,30 @@ def merge(seasons, sheet_text, cards_text):
             for k, v in c.items():
                 e[k] = v
         meta[key] = len(by_sub)
+    # ---- SportsEngine per-game player stats (Jordan, Dec 2): merged game by game with the raw responses.
+    #      Same player in the same game in both sources = a duplicate: the higher goals/assists is kept (never added).
+    #      A player or game in only one source is filled from that source.
+    se_filled = se_dupes = 0
+    for s in seasons:
+        lookup = {(g[0], g[3], g[4]): i for i, g in enumerate(s["games"])}
+        for start, hid, aid, rows in (se_games or {}).get(s["key"], []):
+            gi = lookup.get((start, hid, aid))
+            if gi is None:
+                continue
+            for side, tid in (("h", hid), ("a", aid)):
+                t = s["teams"].get(tid)
+                if not t:
+                    continue
+                for name, team, gp, g, a, yc, rc in rows:
+                    if norm(team) != norm(t[0]) or not (g or a):
+                        continue
+                    key = (s["key"], gi, side)
+                    p = next((q for q, e in events[key].items() if same_person(e["name"], name)), None)
+                    if p is None:
+                        p = norm(name); e = events[key][p]; e["name"] = name; se_filled += 1
+                    else:
+                        e = events[key][p]; se_dupes += 1
+                    e["g"] = max(e["g"], g); e["a"] = max(e["a"], a)
     # ---- cards come only from the misconduct CSV; self-reported cards in the sheet are ignored (Jordan, Nov 23)
     for v in events.values():
         for e in v.values():
@@ -253,7 +278,8 @@ def merge(seasons, sheet_text, cards_text):
         totals[season][tuple(k)][7] = len(gs)
     review["_summary"] = [f"{sum(len(v) for v in subs.values())} stat submissions matched to {len(subs)} team-games; "
                           f"{sum(len(v) for v in csv_cards.values())} CSV cards matched ({nationals} National Championship cards left out); "
-                          f"{trimmed} reported goals above SportsEngine's score dropped"]
+                          f"{trimmed} reported goals above SportsEngine's score dropped; "
+                          f"SportsEngine game stats: {se_dupes} player-games also in the raw responses (merged), {se_filled} filled in from SportsEngine"]
     return box, totals, review
 
 

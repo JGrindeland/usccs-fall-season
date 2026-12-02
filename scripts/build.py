@@ -20,7 +20,8 @@ ROST = json.loads((HERE / "rosters.json").read_text()) if (HERE / "rosters.json"
 ROSTERS_OUT = {}
 CONF = json.loads((HERE / "conferences.json").read_text()) if (HERE / "conferences.json").exists() else {}   # division -> West / Central / East (editable)
 _read = lambda n: (HERE / n).read_text(encoding="utf-8") if (HERE / n).exists() else ""
-BOX, TOT, REVIEW = statmerge.merge(raw["seasons"], _read("sheet_stats.csv"), _read("cards.csv"))   # USCCS stat sheet + misconduct CSV
+SEG = json.loads(_read("se_game_stats.json") or "{}")   # SportsEngine per-game player stats
+BOX, TOT, REVIEW = statmerge.merge(raw["seasons"], _read("sheet_stats.csv"), _read("cards.csv"), SEG)   # USCCS stat sheet + misconduct CSV
 
 
 # ---------- compact the data ----------
@@ -102,7 +103,8 @@ for s in raw["seasons"]:
                 grp.sort(key=lambda r: (-hp[r[0]], -r[6], -r[7], r[1]))
             ordered += grp
         rows[:] = ordered
-    # season player totals: goals/assists = the higher of SportsEngine's total and the stat-sheet total (never added); cards = misconduct CSV only
+    # season player totals = sum of the per-game merge (SportsEngine game stats + raw responses); cards = misconduct CSV only.
+    # SportsEngine's season list is only used for games played (GP).
     merged = collections.defaultdict(list)
     for (tk, pk), t in TOT.get(s["key"], {}).items():
         merged[name2team.get(tk, name2team.get(norm(t[1]), -1))].append(t)
@@ -113,7 +115,7 @@ for s in raw["seasons"]:
         m = next((t for t in merged.get(ti, []) if id(t) not in used and statmerge.same_person(t[0], p[0])), None)
         if m: used.add(id(m))
         mt = m or [p[0], "", 0, 0, 0, 0, 0.0, 0]
-        players.append([p[0], ti, max(p[2], mt[7]), max(p[3], mt[2]), max(p[4], mt[3]), mt[4], mt[5], round(mt[6], 2)])   # cards: misconduct CSV only
+        players.append([mt[0] if m else p[0], ti, max(p[2], mt[7]), mt[2], mt[3], mt[4], mt[5], round(mt[6], 2)])
     for ti, lst in merged.items():
         if ti < 0: continue
         for t in lst:

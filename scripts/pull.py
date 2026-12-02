@@ -51,6 +51,25 @@ def team_players(prog, team_id):
         p += 1
 
 
+def game_stats(events):
+    """SportsEngine per-game player stats (one request per game). Returns [start, home id, away id, rows] for games
+    with any goal/assist/card; rows = [name, team, gp, g, a, yc, rc]."""
+    def one(e):
+        r = api(f"game_player_stats?game_id={e['source']['id']}")
+        rows = []
+        for x in r.get("result") or []:
+            v = x.get("values") or {}
+            n = lambda k: int(float(v.get(k) or 0))
+            row = [f"{x.get('first_name') or ''} {x.get('last_name') or ''}".strip(), x.get("team_name", ""), n("soigp"), n("soig"), n("soia"), n("soiyc"), n("soirc")]
+            if any(row[3:]):
+                rows.append(row)
+        ea = e["source"].get("extended_attributes") or {}
+        return [e["start_date_time"], ea.get("home_team_id") or "", ea.get("away_team_id") or "", rows] if rows else None
+    games = [e for e in events if e.get("event_type") == "game" and (e.get("source") or {}).get("id")]
+    with ThreadPoolExecutor(8) as ex:
+        return [g for g in ex.map(one, games) if g]
+
+
 def pull(key, prog):
     season = api(f"seasons/{prog}")["result"]
     divs = [[d["id"], d["name"]] for d in api(f"divisions?program_id={prog}")["result"]]
@@ -76,6 +95,7 @@ def pull(key, prog):
         games.append([e["start_date_time"], e["local_timezone"], e["status"], x.get("home_team_id") or "", x.get("away_team_id") or "",
                       "" if hs is None else hs, "" if as_ is None else as_,
                       " · ".join(v for v in (e.get("location_description"), e.get("location_name")) if v), div, 1 if e.get("tbd_time") else 0])
+    per_game = game_stats(events)
     standings = []
     for n in api(f"standings?program_id={prog}")["result"]:
         rows = []
@@ -103,7 +123,7 @@ def pull(key, prog):
     roster.sort(key=lambda r: (r[1], r[0], r[2], r[3]))
     print(f"{key}: {len(divs)} divisions, {len(teams)} teams, {len(games)} games, {len(players)} players with stats, {len(roster)} rostered", flush=True)
     return {"key": key, "name": season["name"], "start": season["start_date"], "end": season["end_date"],
-            "divs": divs, "teams": teams, "games": games, "standings": standings}, players, roster
+            "divs": divs, "teams": teams, "games": games, "standings": standings}, players, roster, per_game
 
 
 def update_logos(seasons):
@@ -129,10 +149,10 @@ def update_logos(seasons):
 
 
 def main():
-    seasons, players, rosters = [], {}, {}
+    seasons, players, rosters, se_games = [], {}, {}, {}
     for key, prog in SEASONS:
-        s, p, ro = pull(key, prog)
-        seasons.append(s); players[key] = p; rosters[key] = ro
+        s, p, ro, pg = pull(key, prog)
+        seasons.append(s); players[key] = p; rosters[key] = ro; se_games[key] = pg
     if sum(len(s["games"]) for s in seasons) == 0:
         sys.exit("No games returned; keeping the existing data.")
     changed = update_logos(seasons)
@@ -149,6 +169,11 @@ def main():
             d = json.loads(dpath.read_text()); d["pulled"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
             dpath.write_text(json.dumps(d, separators=(",", ":")))
         changed = True
+    gpath = DATA / "se_game_stats.json"
+    new_g = json.dumps(se_games, separators=(",", ":"))
+    if sum(len(v) for v in se_games.values()) and (not gpath.exists() or gpath.read_text() != new_g):
+        gpath.write_text(new_g); changed = True
+        print("SportsEngine game stats updated", flush=True)
     rpath = DATA / "rosters.json"
     new_r = json.dumps(rosters, separators=(",", ":"))
     if sum(len(v) for v in rosters.values()) and (not rpath.exists() or rpath.read_text() != new_r):
