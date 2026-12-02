@@ -11,8 +11,8 @@ Rules (agreed with Jordan, Nov 23 2026)
   * A team that submitted more than once for a game: per player and event type, the highest count from any
     one submission is used (repeat submissions are not added together).
   * Cards come only from the misconduct CSV; self-reported cards in the sheet are ignored.
-  * SportsEngine's score is the record: if a team reports more goals than it scored, the extra goals are dropped
-    (last-reported scorers first).
+  * SportsEngine's score is the record: if a team-game ends up with more goals than it scored, the extra goals are
+    dropped. When the sources disagree, the raw response wins: SportsEngine-only goals are dropped first.
   * SportsEngine's per-game player stats (data/se_game_stats.json) are merged game by game: the same player in
     the same game in both sources is one entry (higher goals/assists kept); anything in only one source is filled in.
     Season totals are the sum of those per-game numbers.
@@ -210,6 +210,7 @@ def merge(seasons, sheet_text, cards_text, se_games=None):
                         p = norm(name); e = events[key][p]; e["name"] = name; se_filled += 1
                     else:
                         e = events[key][p]; se_dupes += 1
+                    e.setdefault("g_raw", e["g"]); e.setdefault("a_raw", e["a"])
                     e["g"] = max(e["g"], g); e["a"] = max(e["a"], a)
     # ---- cards come only from the misconduct CSV; self-reported cards in the sheet are ignored (Jordan, Nov 23)
     for v in events.values():
@@ -247,12 +248,19 @@ def merge(seasons, sheet_text, cards_text, se_games=None):
         s = next(x for x in seasons if x["key"] == key[0]); g = s["games"][key[1]]
         score = g[5] if key[2] == "h" else g[6]
         if score not in ("", None) and goals > int(score):
-            # SportsEngine's score is the record: drop the extra goals, last-reported scorers first
+            # SportsEngine's score is the record: drop the extra goals. When the sources credit different scorers,
+            # the raw response wins (Jordan, Dec 2): goals that came only from SportsEngine go first,
+            # then (if a raw report alone is still over the score) last-reported scorers.
             extra = int(goals) - int(score); trimmed += extra
             for e in reversed(list(per.values())):
-                take = min(extra, int(e["g"])); e["g"] -= take; extra -= take
+                se_part = int(e["g"] - e.get("g_raw", e["g"]))
+                take = min(extra, se_part); e["g"] -= take; extra -= take
                 if not extra:
                     break
+            for e in reversed(list(per.values())):
+                if not extra:
+                    break
+                take = min(extra, int(e["g"])); e["g"] -= take; extra -= take
     # ---- box scores and totals
     box = collections.defaultdict(dict)
     totals = collections.defaultdict(dict)
