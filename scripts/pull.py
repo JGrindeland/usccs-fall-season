@@ -56,15 +56,20 @@ def game_stats(events):
     with any goal/assist/card; rows = [name, team, gp, g, a, yc, rc]."""
     def one(e):
         r = api(f"game_player_stats?game_id={e['source']['id']}")
-        rows = []
+        rows, gks = [], []
         for x in r.get("result") or []:
             v = x.get("values") or {}
             n = lambda k: int(float(v.get(k) or 0))
-            row = [f"{x.get('first_name') or ''} {x.get('last_name') or ''}".strip(), x.get("team_name", ""), n("soigp"), n("soig"), n("soia"), n("soiyc"), n("soirc")]
+            name = f"{x.get('first_name') or ''} {x.get('last_name') or ''}".strip()
+            if "soggp" in v:          # goalkeeper line: [name, team, games played, goals against]
+                if n("soggp"):
+                    gks.append([name, x.get("team_name", ""), n("soggp"), n("sogga")])
+                continue
+            row = [name, x.get("team_name", ""), n("soigp"), n("soig"), n("soia"), n("soiyc"), n("soirc")]
             if any(row[3:]):
                 rows.append(row)
         ea = e["source"].get("extended_attributes") or {}
-        return [e["start_date_time"], ea.get("home_team_id") or "", ea.get("away_team_id") or "", rows] if rows else None
+        return [e["start_date_time"], ea.get("home_team_id") or "", ea.get("away_team_id") or "", rows, gks] if (rows or gks) else None
     games = [e for e in events if e.get("event_type") == "game" and (e.get("source") or {}).get("id")]
     with ThreadPoolExecutor(8) as ex:
         return [g for g in ex.map(one, games) if g]

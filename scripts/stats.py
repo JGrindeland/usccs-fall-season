@@ -193,7 +193,8 @@ def merge(seasons, sheet_text, cards_text, se_games=None):
     se_filled = se_dupes = 0
     for s in seasons:
         lookup = {(g[0], g[3], g[4]): i for i, g in enumerate(s["games"])}
-        for start, hid, aid, rows in (se_games or {}).get(s["key"], []):
+        for sg in (se_games or {}).get(s["key"], []):
+            start, hid, aid, rows = sg[:4]
             gi = lookup.get((start, hid, aid))
             if gi is None:
                 continue
@@ -212,6 +213,34 @@ def merge(seasons, sheet_text, cards_text, se_games=None):
                         e = events[key][p]; se_dupes += 1
                     e.setdefault("g_raw", e["g"]); e.setdefault("a_raw", e["a"])
                     e["g"] = max(e["g"], g); e["a"] = max(e["a"], a)
+    # ---- goalkeeper clean sheets from SportsEngine (Jordan, Dec 2): a goalkeeper SportsEngine lists in a game where the
+    #      team conceded 0 (SportsEngine score) gets the clean sheet, shared if more than one played. If a raw response
+    #      already credits a clean sheet for that team-game, the raw response wins.
+    se_cs = 0
+    for s in seasons:
+        lookup = {(g[0], g[3], g[4]): i for i, g in enumerate(s["games"])}
+        for sg in (se_games or {}).get(s["key"], []):
+            gks = sg[4] if len(sg) > 4 else []
+            gi = lookup.get((sg[0], sg[1], sg[2]))
+            if gi is None or not gks:
+                continue
+            g = s["games"][gi]
+            if g[2] not in ("completed", "in_progress") or g[5] in ("", None) or g[6] in ("", None):
+                continue
+            for side, tid, conceded in (("h", g[3], g[6]), ("a", g[4], g[5])):
+                t = s["teams"].get(tid)
+                if not t or int(conceded) != 0:
+                    continue
+                mine = [x for x in gks if norm(x[1]) == norm(t[0])]
+                key = (s["key"], gi, side)
+                if not mine or any(e["cs"] for e in events[key].values()):
+                    continue
+                share = round(1 / len(mine), 2)
+                for name, team, gp, ga in mine:
+                    p = next((q for q, e in events[key].items() if same_person(e["name"], name)), None)
+                    if p is None:
+                        p = norm(name); events[key][p]["name"] = name
+                    events[key][p]["cs"] = share; se_cs += 1
     # ---- cards come only from the misconduct CSV; self-reported cards in the sheet are ignored (Jordan, Nov 23)
     for v in events.values():
         for e in v.values():
@@ -287,7 +316,7 @@ def merge(seasons, sheet_text, cards_text, se_games=None):
     review["_summary"] = [f"{sum(len(v) for v in subs.values())} stat submissions matched to {len(subs)} team-games; "
                           f"{sum(len(v) for v in csv_cards.values())} CSV cards matched ({nationals} National Championship cards left out); "
                           f"{trimmed} reported goals above SportsEngine's score dropped; "
-                          f"SportsEngine game stats: {se_dupes} player-games also in the raw responses (merged), {se_filled} filled in from SportsEngine"]
+                          f"SportsEngine game stats: {se_dupes} player-games also in the raw responses (merged), {se_filled} filled in from SportsEngine; {se_cs} goalkeeper clean sheets from SportsEngine"]
     return box, totals, review
 
 
