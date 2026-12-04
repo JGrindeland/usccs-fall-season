@@ -2,10 +2,32 @@
 
 Items from the stat sheet and the card CSV that need a look. The page updates on the next refresh after a fix.
 
-1322 stat submissions matched to 1259 team-games; 2479 CSV cards matched (521 National Championship cards left out); 230 reported goals above SportsEngine's score dropped; SportsEngine game stats: 18739 player-games also in the raw responses (merged), 2111 filled in from SportsEngine; 18 goalkeeper clean sheets from SportsEngine
+1317 stat submissions matched to 1254 team-games; 2471 CSV cards matched (521 National Championship cards left out); 230 reported goals above SportsEngine's score dropped; SportsEngine game stats: 18681 player-games also in the raw responses (merged), 2108 filled in from SportsEngine; 18 goalkeeper clean sheets from SportsEngine
 
-## Stat reports that don't match a SportsEngine game (32)
+## Stat reports that don't match a SportsEngine game (54)
 
+- 9/19/2026 Colorado Christian vs Northern Colorado (men): Derrin Quinn – Goals
+- 9/19/2026 Colorado Christian vs Northern Colorado (men): Derrin Quinn – Goals
+- 9/19/2026 Colorado Christian vs Northern Colorado (men): Carey Bienert – Goals
+- 9/19/2026 Colorado Christian vs Northern Colorado (men): Kai Lynn – Assists
+- 9/19/2026 Colorado Christian vs Northern Colorado (men): Kai Lynn – Assists
+- 9/19/2026 Colorado Christian vs Northern Colorado (men): Caleb Ford – Yellow Card
+- 9/19/2026 Northern Colorado vs Colorado Christian (men): Andrew McGrath – Goals
+- 9/19/2026 Northern Colorado vs Colorado Christian (men): Andrew McGrath – Goals
+- 9/19/2026 Northern Colorado vs Colorado Christian (men): Andrew McGrath – Goals
+- 9/19/2026 Northern Colorado vs Colorado Christian (men): Alexis Ricalday – Assists
+- 9/19/2026 Wake Forest vs East Carolina (men): Paul Richard – Goals
+- 9/19/2026 Wake Forest vs East Carolina (men): Paul Richard – Goals
+- 9/19/2026 Wake Forest vs East Carolina (men): Jack Herring – Assists
+- 9/19/2026 Wake Forest vs East Carolina (men): Cameron Leonhirth – Assists
+- 9/19/2026 East Carolina vs Wake Forest (men): Cole Burke – Goals
+- 9/19/2026 East Carolina vs Wake Forest (men): Lucas Loor – Assists
+- 9/19/2026 East Carolina vs Wake Forest (men): Lucas Loor – Yellow Card
+- 9/19/2026 East Carolina vs Wake Forest (men): Jacob Ellis – Yellow Card
+- 10/17/2026 North Dakota vs Minot State (men): Grady Jondro – Yellow Card
+- 10/17/2026 North Dakota vs Minot State (men): Kwame Fokuo – Yellow Card
+- 10/17/2026 North Dakota vs Minot State (men): Odin Sjoberg – Clean Sheets
+- 10/17/2026 North Dakota vs Minot State (men): Jaeyong Park – Clean Sheets
 - 11/11/2026 Cal Poly SLO vs St. Thomas (men): Cole Nicholson – Goals
 - 11/11/2026 Cal Poly SLO vs St. Thomas (men): Carlo Cintron – Goals
 - 11/11/2026 Cal Poly SLO vs St. Thomas (men): Nicholas Helleberg – Goals
@@ -38,6 +60,17 @@ Items from the stat sheet and the card CSV that need a look. The page updates on
 - 11/14/2026 Cincinnati vs Missouri State (men): Mason Ruggiero – Assists
 - 11/14/2026 Cincinnati vs Missouri State (men): Kyler Hickey – Assists
 - 11/14/2026 Cincinnati vs Missouri State (men): Mason Ruggiero – Clean Sheets
+
+## Cards (CSV) that don't match a SportsEngine game (8)
+
+- 10/17/2026 Northern Michigan: Reese Elmy – Unsporting Behavior
+- 10/17/2026 Northern Michigan: Joel Hernandez – Unsporting Behavior
+- 9/19/2026 East Carolina: Thomas Frisbee – Unsporting Behavior
+- 9/19/2026 Colorado Christian: Caleb Ford – Unsporting Behavior
+- 9/19/2026 Wake Forest: Charlie Forbush – Unsporting Behavior
+- 9/19/2026 Wake Forest: Cole Hughes – Unsporting Behavior
+- 9/19/2026 East Carolina: Jacob Ellis – Unsporting Behavior
+- 9/19/2026 East Carolina: Lucas Loor – Unsporting Behavior
 
 ## Cross-division games left out of standings (they still show on the schedule) (4)
 
