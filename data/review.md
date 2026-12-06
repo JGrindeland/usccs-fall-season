@@ -2,9 +2,9 @@
 
 Items from the stat sheet and the card CSV that need a look. The page updates on the next refresh after a fix.
 
-1317 stat submissions matched to 1254 team-games; 2471 CSV cards matched (521 National Championship cards left out); 230 reported goals above SportsEngine's score dropped; SportsEngine game stats: 18681 player-games also in the raw responses (merged), 2116 filled in from SportsEngine; 18 goalkeeper clean sheets from SportsEngine
+1316 stat submissions matched to 1253 team-games; 2470 CSV cards matched (521 National Championship cards left out); 228 reported goals above SportsEngine's score dropped; SportsEngine game stats: 18684 player-games also in the raw responses (merged), 2114 filled in from SportsEngine; 18 goalkeeper clean sheets from SportsEngine
 
-## Stat reports that don't match a SportsEngine game (54)
+## Stat reports that don't match a SportsEngine game (59)
 
 - 9/19/2026 Colorado Christian vs Northern Colorado (men): Derrin Quinn – Goals
 - 9/19/2026 Colorado Christian vs Northern Colorado (men): Derrin Quinn – Goals
@@ -28,6 +28,11 @@ Items from the stat sheet and the card CSV that need a look. The page updates on
 - 10/17/2026 North Dakota vs Minot State (men): Kwame Fokuo – Yellow Card
 - 10/17/2026 North Dakota vs Minot State (men): Odin Sjoberg – Clean Sheets
 - 10/17/2026 North Dakota vs Minot State (men): Jaeyong Park – Clean Sheets
+- 10/18/2026 UPenn vs Kutztown (men): jacob Barnett – Goals
+- 10/18/2026 UPenn vs Kutztown (men): Samuel Rossoni – Goals
+- 10/18/2026 UPenn vs Kutztown (men): Angel Reyes – Assists
+- 10/18/2026 UPenn vs Kutztown (men): Tomas Ou – Assists
+- 10/18/2026 UPenn vs Kutztown (men): Theodoros Charalampous – Clean Sheets
 - 11/11/2026 Cal Poly SLO vs St. Thomas (men): Cole Nicholson – Goals
 - 11/11/2026 Cal Poly SLO vs St. Thomas (men): Carlo Cintron – Goals
 - 11/11/2026 Cal Poly SLO vs St. Thomas (men): Nicholas Helleberg – Goals
@@ -61,8 +66,9 @@ Items from the stat sheet and the card CSV that need a look. The page updates on
 - 11/14/2026 Cincinnati vs Missouri State (men): Kyler Hickey – Assists
 - 11/14/2026 Cincinnati vs Missouri State (men): Mason Ruggiero – Clean Sheets
 
-## Cards (CSV) that don't match a SportsEngine game (8)
+## Cards (CSV) that don't match a SportsEngine game (9)
 
+- 10/18/2026 Kutztown: Isaac Frey – Unsporting Behavior
 - 10/17/2026 Northern Michigan: Reese Elmy – Unsporting Behavior
 - 10/17/2026 Northern Michigan: Joel Hernandez – Unsporting Behavior
 - 9/19/2026 East Carolina: Thomas Frisbee – Unsporting Behavior
