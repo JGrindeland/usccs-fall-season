@@ -56,8 +56,12 @@ def game_stats(events):
     with any goal/assist/card; rows = [name, team, gp, g, a, yc, rc]."""
     def one(e):
         r = api(f"game_player_stats?game_id={e['source']['id']}")
-        rows, gks = [], []
+        rows, gks, seen = [], [], set()
         for x in r.get("result") or []:
+            pid = (x.get("player_id") or x.get("id"), "gk" if "soggp" in (x.get("values") or {}) else "pl")
+            if pid in seen:          # SportsEngine repeats some player lines; keep one
+                continue
+            seen.add(pid)
             v = x.get("values") or {}
             n = lambda k: int(float(v.get(k) or 0))
             name = f"{x.get('first_name') or ''} {x.get('last_name') or ''}".strip()
@@ -69,10 +73,11 @@ def game_stats(events):
             if any(row[3:]):
                 rows.append(row)
         ea = e["source"].get("extended_attributes") or {}
+        rows.sort(); gks.sort()      # stable order, so an unchanged game never looks changed
         return [e["start_date_time"], ea.get("home_team_id") or "", ea.get("away_team_id") or "", rows, gks] if (rows or gks) else None
     games = [e for e in events if e.get("event_type") == "game" and (e.get("source") or {}).get("id")]
     with ThreadPoolExecutor(8) as ex:
-        return [g for g in ex.map(one, games) if g]
+        return sorted((g for g in ex.map(one, games) if g), key=lambda g: (g[0], g[1], g[2]))
 
 
 def pull(key, prog):
@@ -101,6 +106,8 @@ def pull(key, prog):
                       "" if hs is None else hs, "" if as_ is None else as_,
                       " · ".join(v for v in (e.get("location_description"), e.get("location_name")) if v), div, 1 if e.get("tbd_time") else 0])
     per_game = game_stats(events)
+    games.sort(key=lambda g: (g[0], g[3], g[4]))      # stable order (SportsEngine can return same-time games in any order)
+    divs.sort()
     standings = []
     for n in api(f"standings?program_id={prog}")["result"]:
         rows = []
@@ -109,6 +116,7 @@ def pull(key, prog):
             rows.append([t["team_name"], v.get("games"), v.get("w"), v.get("l"), v.get("t"), v.get("pf"), v.get("pa"), v.get("pd"), v.get("st_pts"), v.get("ycards"), v.get("rcards")])
         tid = by_name.get(rows[0][0]) if rows else None
         standings.append({"div": (teams.get(tid) or [None, None])[1] or n.get("flight_id"), "rows": rows})
+    standings.sort(key=lambda n: (str(n["div"]), [r[0] for r in n["rows"]]))
     with ThreadPoolExecutor(8) as ex:
         per_team = list(ex.map(lambda t: team_players(prog, t), season_team_ids))
     seen, players, roster = set(), [], []
