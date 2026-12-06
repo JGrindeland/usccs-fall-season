@@ -2,7 +2,7 @@
 
 Items from the stat sheet and the card CSV that need a look. The page updates on the next refresh after a fix.
 
-1317 stat submissions matched to 1254 team-games; 2469 CSV cards matched (521 National Championship cards left out); 228 reported goals above SportsEngine's score dropped; SportsEngine game stats: 18683 player-games also in the raw responses (merged), 2113 filled in from SportsEngine; 24 goalkeeper clean sheets from SportsEngine
+1317 stat submissions matched to 1254 team-games; 2471 CSV cards matched (521 National Championship cards left out); 228 reported goals above SportsEngine's score dropped; SportsEngine game stats: 2969 player-games also in the raw responses (merged), 2105 filled in from SportsEngine; 7 goalkeeper clean sheets from SportsEngine
 
 ## Stat reports that don't match a SportsEngine game (54)
 
@@ -61,10 +61,8 @@ Items from the stat sheet and the card CSV that need a look. The page updates on
 - 11/14/2026 Cincinnati vs Missouri State (men): Kyler Hickey – Assists
 - 11/14/2026 Cincinnati vs Missouri State (men): Mason Ruggiero – Clean Sheets
 
-## Cards (CSV) that don't match a SportsEngine game (10)
+## Cards (CSV) that don't match a SportsEngine game (8)
 
-- 10/18/2026 San Diego State II: Dan Licea – Persistent Offense
-- 10/18/2026 San Diego State II: Maddox Wazzi – Unsporting Behavior
 - 10/17/2026 Northern Michigan: Reese Elmy – Unsporting Behavior
 - 10/17/2026 Northern Michigan: Joel Hernandez – Unsporting Behavior
 - 9/19/2026 East Carolina: Thomas Frisbee – Unsporting Behavior
