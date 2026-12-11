@@ -30,7 +30,8 @@ jobs:
         run: python scripts/build.py
       - name: Commit if anything changed
         run: |
-          if git diff --quiet; then echo "No changes."; exit 0; fi
+          # Netlify deploys every commit, so only commit when the page itself changed
+          if git diff --quiet -- site && [ -z "$(git ls-files --others --exclude-standard site)" ]; then echo "Page unchanged; nothing to deploy."; exit 0; fi
           git config user.name "usccs-season-bot"
           git config user.email "actions@users.noreply.github.com"
           git add data site

@@ -16,6 +16,17 @@ STATS_SHEET = "https://docs.google.com/spreadsheets/d/1W42UPt2QqSjsULjShssKw0vwE
 UA = {"User-Agent": "USCCS-season-page/1.0 (+https://2026-usccs-fall-season.netlify.app)", "Accept": "application/json"}
 
 
+NAMES_PATH = DATA / "se_names.json"
+NAMES = json.loads(NAMES_PATH.read_text()) if NAMES_PATH.exists() else {}   # SportsEngine player id -> first name seen
+
+
+def stable_name(pid, name):
+    """SportsEngine alternates some players between a nickname and a full name; keep the first one seen."""
+    if not pid or not name:
+        return name
+    return NAMES.setdefault(str(pid), name)
+
+
 def get(url, as_json=True, tries=5):
     for i in range(tries):
         try:
@@ -64,7 +75,7 @@ def game_stats(events):
             seen.add(pid)
             v = x.get("values") or {}
             n = lambda k: int(float(v.get(k) or 0))
-            name = f"{x.get('first_name') or ''} {x.get('last_name') or ''}".strip()
+            name = stable_name(x.get("player_id"), f"{x.get('first_name') or ''} {x.get('last_name') or ''}".strip())
             if "soggp" in v:          # goalkeeper line: [name, team, games played, goals against]
                 if n("soggp"):
                     gks.append([name, x.get("team_name", ""), n("soggp"), n("sogga")])
@@ -106,6 +117,16 @@ def pull(key, prog):
                       "" if hs is None else hs, "" if as_ is None else as_,
                       " · ".join(v for v in (e.get("location_description"), e.get("location_name")) if v), div, 1 if e.get("tbd_time") else 0])
     per_game = game_stats(events)
+    # a game whose stats come back blank this run keeps its last good stats (SportsEngine sometimes returns nothing)
+    prev_path = DATA / "se_game_stats.json"
+    prev = json.loads(prev_path.read_text()).get(key, []) if prev_path.exists() else []
+    have = {(g[0], g[1], g[2]) for g in per_game}
+    ids = {(e["start_date_time"], ((e.get("source") or {}).get("extended_attributes") or {}).get("home_team_id") or "",
+            ((e.get("source") or {}).get("extended_attributes") or {}).get("away_team_id") or "") for e in events if e.get("event_type") == "game"}
+    kept = [g for g in prev if (g[0], g[1], g[2]) not in have and (g[0], g[1], g[2]) in ids]
+    if kept:
+        print(f"{key}: kept last good stats for {len(kept)} game(s) that came back blank", flush=True)
+        per_game = sorted(per_game + kept, key=lambda g: (g[0], g[1], g[2]))
     games.sort(key=lambda g: (g[0], g[3], g[4]))      # stable order (SportsEngine can return same-time games in any order)
     divs.sort()
     standings = []
@@ -127,7 +148,7 @@ def pull(key, prog):
             seen.add(r["id"])
             v = (r.get("values") or {}).get("soccer_individual") or {}
             n = lambda k: int(float(v.get(k) or 0))
-            row = [f"{r.get('first_name') or ''} {r.get('last_name') or ''}".strip(), r.get("team_name", ""), n("soigp"), n("soig"), n("soia"), n("soiyc"), n("soirc")]
+            row = [stable_name(r.get("player_id"), f"{r.get('first_name') or ''} {r.get('last_name') or ''}".strip()), r.get("team_name", ""), n("soigp"), n("soig"), n("soia"), n("soiyc"), n("soirc")]
             if row[3] or row[4] or row[5] or row[6]:
                 players.append(row)
             if row[0]:   # every player on a season roster (SportsEngine keeps a stats line for each)
@@ -207,6 +228,9 @@ def main():
             print("stat sheet download didn't look like the stats tab; keeping the previous copy", flush=True)
     except Exception as e:
         print("stat sheet not reachable, keeping the previous copy:", e, flush=True)
+    new_n = json.dumps(NAMES, separators=(",", ":"), sort_keys=True)
+    if not NAMES_PATH.exists() or NAMES_PATH.read_text() != new_n:
+        NAMES_PATH.write_text(new_n)
     print("CHANGED" if changed else "NO CHANGE")
 
 
