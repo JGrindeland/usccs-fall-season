@@ -2,7 +2,7 @@
 
 Items from the stat sheet and the card CSV that need a look. The page updates on the next refresh after a fix.
 
-1317 stat submissions matched to 1254 team-games; 2469 CSV cards matched (521 National Championship cards left out); 226 reported goals above SportsEngine's score dropped; SportsEngine game stats: 2971 player-games also in the raw responses (merged), 2102 filled in from SportsEngine; 8 goalkeeper clean sheets from SportsEngine
+1317 stat submissions matched to 1254 team-games; 2469 CSV cards matched (521 National Championship cards left out); 226 reported goals above SportsEngine's score dropped; SportsEngine game stats: 2973 player-games also in the raw responses (merged), 2100 filled in from SportsEngine; 8 goalkeeper clean sheets from SportsEngine
 
 ## Stat reports that don't match a SportsEngine game (54)
 
